@@ -1,0 +1,41 @@
+rules_version = '2';
+// Firestore Security Rules -- replaces SQL-level RBAC/grants.
+// Real enforcement is layered: these rules protect direct client SDK access
+// (e.g. from the future mobile app); the FastAPI backend uses the Admin SDK
+// and bypasses these rules, enforcing RBAC itself in middleware/rbac_middleware.py.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false; // writes go through backend only
+    }
+
+    match /complaints/{complaintId} {
+      allow read: if request.auth != null &&
+                     resource.data.user_id == request.auth.uid;
+      allow create: if request.auth != null;
+      allow update, delete: if false; // status changes go through backend only
+    }
+
+    // Departments/zones/wards are reference data -- public read, backend-only write.
+    match /departments/{docId} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /zones/{docId} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /wards/{docId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // All other collections (incidents, sla, officers, assignments, etc.)
+    // are backend/authority-only -- no direct client access.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

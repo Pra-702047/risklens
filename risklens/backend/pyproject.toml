@@ -1,0 +1,5 @@
+[project]
+name = "risklens-backend"
+version = "0.1.0"
+description = "RiskLens backend — FastAPI"
+requires-python = ">=3.11"
